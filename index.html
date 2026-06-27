@@ -139,7 +139,7 @@ body.has-files .hero{opacity:0;visibility:hidden;pointer-events:none}
 </div>
 <main class="main-container">
   <section class="panel" id="settings-panel">
-    <div class="panel-header"><span class="panel-title" data-t="pageSetup"></span><span class="panel-meta">PAGE SETUP</span></div>
+    <div class="panel-header"><span class="panel-title" data-t="pageSetup"></span></div>
     <div class="settings-grid">
       <div class="setting"><label class="setting-label" data-t="format"></label><div class="setting-row"><select class="setting-control" id="page-format"></select><button class="icon-btn" id="gear-format">⚙</button></div></div>
       <div class="setting"><label class="setting-label" data-t="headers"></label><div class="setting-row"><label class="checkbox-label" style="flex:1"><input type="checkbox" id="headers-chk"><span data-t="enable"></span></label><button class="icon-btn hidden" id="pencil-headers"><span class="pencil-icon">✎</span></button></div></div>
@@ -178,7 +178,17 @@ function fn(e){return e.displayName||e.file.name}
 const L={ru:{dropText:'ОТПУСТИТЕ ФАЙЛЫ ДЛЯ ДОБАВЛЕНИЯ',addFiles:'+ ВЫБРАТЬ ФАЙЛЫ',addFilesShort:'+ ФАЙЛ',fromClipboard:'ИЗ БУФЕРА ОБМЕНА',fromClipboardShort:'БУФЕР',pageSetup:'НАСТРОЙКИ СТРАНИЦЫ',format:'Формат',headers:'Колонтитулы',enable:'ВКЛЮЧИТЬ',navigation:'Навигация',toc:'ЛИСТ СОДЕРЖАНИЯ',queue:'ОЧЕРЕДЬ ОБРАБОТКИ',filesS:'ФАЙЛ',filesP:'ФАЙЛОВ',clear:'ОЧИСТИТЬ',convert:'КОНВЕРТИРОВАТЬ →',processing:'ОБРАБОТКА...',generated:'СГЕНЕРИРОВАННЫЕ ФАЙЛЫ',download:'СКАЧАТЬ ↓',formatBySize:'ПО РАЗМЕРУ ФАЙЛА',customFmt:'ПОЛЬЗОВАТЕЛЬСКИЙ',portrait:'Портрет',landscape:'Ландшафт',fitToPage:'Вписать в 1 лист',fontSize:'Размер шрифта, pt',margins:'Поля, pt',pageSize:'Размер листа, pt (Ш × В)',orientation:'Ориентация',modalFormat:'ФОРМАТ СТРАНИЦЫ',modalHeaders:'КОЛОНТИТУЛЫ',modalToc:'СОДЕРЖАНИЕ',cancel:'ОТМЕНИТЬ',save:'СОХРАНИТЬ',reset:'СБРОСИТЬ',headerTop:'Верхний колонтитул (слева)',headerBottom:'Нижний колонтитул (справа)',footerDef:'Стр. {n} / {total}',tocTitle:'Заголовок',tocItems:'Пункты',varsAvailable:'Доступные переменные:',varFilename:'Имя исходного файла',varN:'Номер текущей страницы',varTotal:'Общее количество страниц',pending:'ОЖИДАЕТ',done:'ГОТОВО',error:'ОШИБКА',clientSide:'ЛОКАЛЬНО · БЕЗ ЗАГРУЗКИ',heroSub:'Перетащите файлы в любое место окна. Изображения, текст, код или PDF — всё соберётся в один документ локально.',clipEmpty:'Буфер обмена пуст',clipErr:'Не удалось прочитать буфер обмена',sys:'СИСТЕМА',theme:'ТЕМА',lang:'EN',a4:'A4',a3:'A3',a5:'A5',letter:'LETTER',legal:'LEGAL'},en:{dropText:'DROP FILES TO ADD',addFiles:'+ CHOOSE FILES',addFilesShort:'+ FILES',fromClipboard:'FROM CLIPBOARD',fromClipboardShort:'CLIPBOARD',pageSetup:'PAGE SETUP',format:'Format',headers:'Headers',enable:'ENABLE',navigation:'Navigation',toc:'TABLE OF CONTENTS',queue:'PROCESSING QUEUE',filesS:'FILE',filesP:'FILES',clear:'CLEAR',convert:'CONVERT →',processing:'PROCESSING...',generated:'GENERATED FILES',download:'DOWNLOAD ↓',formatBySize:'FIT TO CONTENT',customFmt:'CUSTOM',portrait:'Portrait',landscape:'Landscape',fitToPage:'Fit to 1 page',fontSize:'Font size, pt',margins:'Margins, pt',pageSize:'Page size, pt (W × H)',orientation:'Orientation',modalFormat:'PAGE FORMAT',modalHeaders:'HEADERS / FOOTERS',modalToc:'TABLE OF CONTENTS',cancel:'CANCEL',save:'SAVE',reset:'RESET',headerTop:'Top header (left)',headerBottom:'Bottom footer (right)',footerDef:'Page {n} / {total}',tocTitle:'Title',tocItems:'Items',varsAvailable:'Available variables:',varFilename:'Source file name',varN:'Current page number',varTotal:'Total pages',pending:'PENDING',done:'DONE',error:'ERROR',clientSide:'CLIENT-SIDE · NO UPLOAD',heroSub:'Drag files anywhere on the page. Images, text, code or PDF — everything is combined into one document locally.',clipEmpty:'Clipboard is empty',clipErr:'Could not read clipboard',sys:'SYSTEM',theme:'THEME',lang:'RU',a4:'A4',a3:'A3',a5:'A5',letter:'LETTER',legal:'LEGAL'}};
 let lang=localStorage.getItem('lang')||'ru';
 function t(k){return(L[lang]&&L[lang][k])||k}
-function updateI18n(){document.querySelectorAll('[data-t]').forEach(el=>{const k=el.getAttribute('data-t');if(L[lang][k])el.textContent=L[lang][k]});$('m-ori').options[0].text=t('portrait');$('m-ori').options[1].text=t('landscape');$('theme-btn').textContent=t('theme');$('lang-btn').textContent=t('lang');buildFormatSelect();updateQueueCount()}
+function updateI18n(){
+  document.querySelectorAll('[data-t]').forEach(el=>{
+    const k=el.getAttribute('data-t');
+    if(el.tagName==='INPUT'||el.tagName==='TEXTAREA')return;
+    if(L[lang][k])el.textContent=L[lang][k];
+  });
+  $('m-ori').options[0].text=t('portrait');$('m-ori').options[1].text=t('landscape');
+  $('theme-btn').textContent=({system:t('sys'),light:lang==='ru'?'СВЕТЛАЯ':'LIGHT',dark:lang==='ru'?'ТЁМНАЯ':'DARK'})[theme]||theme.toUpperCase();
+  $('lang-btn').textContent=t('lang');
+  buildFormatSelect();updateQueueCount();
+}
  $('lang-btn').addEventListener('click',()=>{lang=lang==='ru'?'en':'ru';localStorage.setItem('lang',lang);updateI18n()});
 
 let S={format:'a4',orientation:'portrait',fitMode:false,fontSize:10,margin:40,pageW:595,pageH:842,headersEnabled:false,headerText:'{filename}',footerText:'Стр. {n} / {total}',tocEnabled:false};
@@ -209,9 +219,8 @@ function markDirty(){regenNeeded=true;refreshConvertBtn();render()}
 function formatLabel(v){if(v==='custom')return t('formatBySize');if(v==='custom-size')return t('customFmt');return t(v)||v.toUpperCase()}
 function buildFormatSelect(){const sel=$('page-format');const cur=sel.value||S.format;sel.innerHTML=`<option value="custom"${cur==='custom'?' selected':''}>${t('formatBySize')}</option>`;['a4','a3','a5','letter','legal'].forEach(k=>{sel.innerHTML+=`<option value="${k}"${cur===k?' selected':''}>${t(k)}</option>`});if(S.format==='custom-size'){sel.innerHTML+=`<option value="custom-size" selected>${t('customFmt')}</option>`}}
 function updateQueueCount(){$('queue-count').textContent=`${files.length} ${files.length===1?t('filesS'):t('filesP')}`}
- $('page-format').addEventListener('change',()=>{S.format=$('page-format').value;if(S.format!=='custom'&&SIZES[S.format]){let[w,h]=SIZES[S.format];if(S.orientation==='landscape')[w,h]=[h,w];S.pageW=Math.round(w);S.pageH=Math.round(h)}markDirty()});
- $('headers-chk').addEventListener('change',()=>{$('pencil-headers').classList.toggle('hidden',!$('headers-chk').checked);markDirty()});
- $('toc-chk').addEventListener('change',()=>{$('pencil-toc').classList.toggle('hidden',!$('toc-chk').checked);markDirty()});
+ $('page-format').addEventListener('change',()=>{S.format=$('page-format').value;if(S.format!=='custom'&&SIZES[S.format]){let[w,h]=SIZES[S.format];if(S.orientation==='landscape')[w,h]=[h,w];S.pageW=Math.round(w);S.pageH=Math.round(h)}markDirty()}); $('headers-chk').addEventListener('change',()=>{S.headersEnabled=$('headers-chk').checked;$('pencil-headers').classList.toggle('hidden',!S.headersEnabled);markDirty()});
+  $('toc-chk').addEventListener('change',()=>{S.tocEnabled=$('toc-chk').checked;$('pencil-toc').classList.toggle('hidden',!S.tocEnabled);markDirty()});
 
 function openFormatModal(){
   $('m-fs').value=S.fontSize;$('m-mg').value=S.margin;$('m-ori').value=S.orientation;$('m-pw').value=S.pageW;$('m-ph').value=S.pageH;$('m-fit').checked=S.fitMode;
@@ -235,7 +244,11 @@ function syncFormatFromModal(){
  $('mf-cancel').addEventListener('click',()=>$('modal-format').classList.remove('show'));
  $('mf-save').addEventListener('click',()=>{syncFormatFromModal();buildFormatSelect();$('modal-format').classList.remove('show');markDirty()});
 
-function openHeadersModal(){$('m-ht').value=S.headerText;$('m-ft').value=S.footerText;$('modal-headers').classList.add('show')}
+function openHeadersModal(){
+  $('m-ht').value=S.headerText===t('footerDef')&&lang==='ru'?'Стр. {n} / {total}':S.headerText;
+  $('m-ft').value=S.footerText;
+  $('modal-headers').classList.add('show');
+}
  $('pencil-headers').addEventListener('click',openHeadersModal);
  $('mh-cancel').addEventListener('click',()=>$('modal-headers').classList.remove('show'));
  $('mh-save').addEventListener('click',()=>{S.headerText=$('m-ht').value;S.footerText=$('m-ft').value;$('modal-headers').classList.remove('show');markDirty()});
@@ -302,7 +315,7 @@ window.addEventListener('dragend',e=>{
  $('result-list').addEventListener('click',e=>{if(!e.target.classList.contains('result-remove'))return;const i=parseInt(e.target.dataset.idx,10);if(results[i]){URL.revokeObjectURL(results[i].url);results.splice(i,1);render()}});
 
 function displayStatus(entry){if(entry.status==='error')return'error';if(entry.status==='processing')return'processing';return regenNeeded?'pending':'done'}
-function render(){const hf=files.length>0,hr=results.length>0;document.body.classList.toggle('has-files',hf||hr);$('settings-panel').classList.toggle('show',hf);$('queue-panel').classList.toggle('show',hf);$('results-panel').classList.toggle('show',hr);updateQueueCount();$('file-list').innerHTML=files.map((f,i)=>{const ds=displayStatus(f);return`<div class="file-row" data-id="${f.id}" draggable="true"><span class="file-index">${p2(i+1)}</span><span class="file-name" draggable="false">${esc(fn(f))}</span><span class="file-size">${fmtSz(f.file.size)}</span><span class="file-type">${typeLbl(f.file,f.kind)}</span><span class="file-status ${ds}">${t(ds)}</span><button class="file-remove" data-id="${f.id}" draggable="false" aria-label="Удалить">×</button></div>`}).join('');$('result-list').innerHTML=results.map((r,i)=>`<div class="result-item${i===lastResultIdx?' result-new':''}"><div class="result-info"><span class="result-icon">[PDF]</span><span class="result-name">${esc(r.name)}</span><span class="result-meta">${r.pages} ${r.pages===1?t('filesS'):t('filesP')} · ${fmtSz(r.size)}</span></div><div class="result-right"><a href="${r.url}" download="${r.name}" class="result-download">${t('download')}</a><button class="result-remove" data-idx="${i}" aria-label="Удалить">×</button></div></div>`).join('');if(hr)$('result-meta').textContent=`${results.length} ITEM${results.length>1?'S':''}`;refreshConvertBtn();if(lastResultIdx>=0)setTimeout(()=>{lastResultIdx=-1},100)}
+function render(){const hf=files.length>0,hr=results.length>0;document.body.classList.toggle('has-files',hf||hr);$('settings-panel').classList.toggle('show',hf);$('queue-panel').classList.toggle('show',hf);$('results-panel').classList.toggle('show',hr);updateQueueCount();$('file-list').innerHTML=files.map((f,i)=>{const ds=displayStatus(f);return`<div class="file-row" data-id="${f.id}" draggable="true"><span class="file-index">${p2(i+1)}</span><span class="file-name" draggable="false">${esc(fn(f))}</span><span class="file-size">${fmtSz(f.file.size)}</span><span class="file-type">${typeLbl(f.file,f.kind)}</span><span class="file-status ${ds}">${t(ds)}</span><button class="file-remove" data-id="${f.id}" draggable="false" aria-label="Удалить">×</button></div>`}).join('');$('result-list').innerHTML=results.map((r,i)=>`<div class="result-item${i===lastResultIdx?' result-new':''}"><div class="result-info"><span class="result-icon">[PDF]</span><span class="result-name">${esc(r.name)}</span><span class="result-meta">${r.pages} ${r.pages===1?t('filesS'):t('filesP')} · ${fmtSz(r.size)}</span></div><div class="result-right"><a href="${r.url}" download="${r.name}" class="result-download">${t('download')}</a><button class="result-remove" data-idx="${i}" aria-label="Удалить">×</button></div></div>`).join('');if(hr)$('result-meta').textContent=`${results.length} ${results.length===1?t('filesS'):t('filesP')}`;refreshConvertBtn();if(lastResultIdx>=0)setTimeout(()=>{lastResultIdx=-1},100)}
 function setStatus(id,st){const f=files.find(x=>x.id===id);if(f)f.status=st;const row=document.querySelector(`.file-row[data-id="${id}"]`);if(row){const el=row.querySelector('.file-status');el.className=`file-status ${st}`;el.textContent=t(st)}}
 function refreshConvertBtn(){$('convert-btn').disabled=!files.length||converting||!regenNeeded}
 
